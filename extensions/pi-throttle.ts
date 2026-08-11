@@ -9,6 +9,8 @@ function formatSeconds(seconds: number): string {
 
 export default function piThrottle(pi: ExtensionAPI) {
   let throttleSeconds = 0;
+  let configurationVersion = 0;
+  let lastProviderCallAt: number | undefined;
   const pendingDelays = new Set<AbortController>();
 
   const cancelPendingDelays = () => {
@@ -62,7 +64,7 @@ export default function piThrottle(pi: ExtensionAPI) {
   };
 
   pi.registerCommand("throttle", {
-    description: "Delay each provider call by a number of seconds (0 disables)",
+    description: "Set the minimum interval between provider calls in seconds (0 disables)",
     handler: async (args, ctx) => {
       const rawSeconds = args.trim();
       const seconds = Number(rawSeconds);
@@ -79,19 +81,38 @@ export default function piThrottle(pi: ExtensionAPI) {
 
       cancelPendingDelays();
       throttleSeconds = seconds;
+      configurationVersion += 1;
       updateStatus(ctx);
 
       if (seconds === 0) {
         ctx.ui.notify("Provider-call throttling disabled", "info");
       } else {
-        ctx.ui.notify(`Provider calls will be delayed by ${formatSeconds(seconds)}`, "info");
+        ctx.ui.notify(`Provider calls will start at least ${formatSeconds(seconds)} apart`, "info");
       }
     },
   });
 
   pi.on("before_provider_request", async (_event, ctx) => {
-    const milliseconds = throttleSeconds * 1000;
-    if (milliseconds > 0) await delay(milliseconds, ctx.signal);
+    while (!ctx.signal?.aborted) {
+      const version = configurationVersion;
+      const intervalMilliseconds = throttleSeconds * 1000;
+      const now = Date.now();
+      const elapsed = lastProviderCallAt === undefined ? Infinity : now - lastProviderCallAt;
+      const remaining = Math.max(0, intervalMilliseconds - elapsed);
+
+      if (remaining > 0) await delay(remaining, ctx.signal);
+      if (ctx.signal?.aborted) return;
+
+      // A /throttle command cancels pending delays. Recalculate using its new value.
+      if (version !== configurationVersion) continue;
+
+      lastProviderCallAt = Date.now();
+      return;
+    }
+  });
+
+  pi.on("message_end", (event) => {
+    if (event.message.role === "assistant") lastProviderCallAt = Date.now();
   });
 
   pi.on("session_start", (_event, ctx) => {

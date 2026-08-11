@@ -1,6 +1,6 @@
 # pi-throttle
 
-A small Pi extension that delays outbound LLM provider calls. Use it to reduce request bursts and help avoid provider rate limits.
+A small Pi extension that enforces a minimum interval between outbound LLM provider calls. Use it to reduce request bursts and help avoid provider rate limits.
 
 ## Install
 
@@ -10,11 +10,13 @@ pi install git:github.com/israrwz/pi-throttle
 
 ## Usage
 
-Delay each provider call by five seconds:
+Keep provider call starts at least five seconds apart:
 
 ```text
 /throttle 5
 ```
+
+Elapsed time counts toward the interval. With `/throttle 10`, if a tool takes three seconds, the next call waits seven seconds. If ten seconds have already elapsed, it starts immediately.
 
 Decimals are supported, such as `/throttle 1.5`. Disable throttling with:
 
@@ -22,4 +24,4 @@ Decimals are supported, such as `/throttle 1.5`. Disable throttling with:
 /throttle 0
 ```
 
-The setting applies to the current Pi runtime. It adds a fixed delay; it does not track provider quotas or `Retry-After` headers.
+The setting applies to the current Pi runtime. It does not track provider quotas or `Retry-After` headers.

@@ -4,7 +4,7 @@
   "description": "Enforce a configurable interval between Pi provider calls to reduce request bursts and avoid rate limits.",
   "type": "module",
   "license": "MIT",
-  "author": "israrwz",
+  "author": "Israr Karimzai",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/israrwz/pi-throttle.git"

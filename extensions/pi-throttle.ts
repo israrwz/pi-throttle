@@ -1,13 +1,45 @@
-import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
+import { FooterComponent, type ExtensionAPI, type ExtensionContext } from "@earendil-works/pi-coding-agent";
+import { truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
 
 const STATUS_KEY = "pi-throttle";
+const FOOTER_STATE_KEY = Symbol.for("pi-throttle.footer-state");
 const MAX_TIMER_MS = 2_147_483_647;
+
+type FooterState = {
+  patched?: boolean;
+  statusText?: string;
+};
+
+const footerState = ((globalThis as unknown as Record<symbol, FooterState>)[FOOTER_STATE_KEY] ??= {});
+
+function installFooterPatch(): void {
+  if (footerState.patched) return;
+
+  const originalRender = FooterComponent.prototype.render;
+  FooterComponent.prototype.render = function renderWithThrottleStatus(width: number): string[] {
+    const lines = originalRender.call(this, width);
+    const statusText = footerState.statusText;
+    if (!statusText || lines.length === 0) return lines;
+
+    const statusWidth = visibleWidth(statusText);
+    const availableForLeft = width - statusWidth - 2;
+    if (availableForLeft < 1) return lines;
+
+    const left = truncateToWidth(lines[0], availableForLeft, availableForLeft >= 3 ? "..." : "");
+    const padding = " ".repeat(Math.max(2, width - visibleWidth(left) - statusWidth));
+
+    return [`${left}${padding}${statusText}`, ...lines.slice(1)];
+  };
+
+  footerState.patched = true;
+}
 
 function formatSeconds(seconds: number): string {
   return `${seconds.toString()}s`;
 }
 
 export default function piThrottle(pi: ExtensionAPI) {
+  installFooterPatch();
   let throttleSeconds = 0;
   let configurationVersion = 0;
   let lastProviderCallAt: number | undefined;
@@ -19,10 +51,10 @@ export default function piThrottle(pi: ExtensionAPI) {
   };
 
   const updateStatus = (ctx: ExtensionContext) => {
-    ctx.ui.setStatus(
-      STATUS_KEY,
-      throttleSeconds > 0 ? `throttle: ${formatSeconds(throttleSeconds)}` : undefined,
-    );
+    footerState.statusText =
+      throttleSeconds > 0 ? `throttle: ${formatSeconds(throttleSeconds)}` : undefined;
+    // Clearing even an absent status requests a render without adding Pi's status row.
+    ctx.ui.setStatus(STATUS_KEY, undefined);
   };
 
   const delay = (milliseconds: number, signal?: AbortSignal): Promise<void> => {
@@ -105,7 +137,7 @@ export default function piThrottle(pi: ExtensionAPI) {
 
         if (remaining > 0) {
           if (!showingWaiting) {
-            ctx.ui.setWorkingMessage("Waiting...");
+            ctx.ui.setWorkingMessage("...Waiting");
             showingWaiting = true;
           }
           await delay(remaining, ctx.signal);
@@ -133,5 +165,6 @@ export default function piThrottle(pi: ExtensionAPI) {
 
   pi.on("session_shutdown", () => {
     cancelPendingDelays();
+    footerState.statusText = undefined;
   });
 }

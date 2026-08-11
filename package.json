@@ -1,6 +1,6 @@
 {
   "name": "pi-throttle",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Enforce a configurable interval between Pi provider calls to reduce request bursts and avoid rate limits.",
   "type": "module",
   "license": "MIT",
@@ -25,7 +25,8 @@
     "LICENSE"
   ],
   "peerDependencies": {
-    "@earendil-works/pi-coding-agent": "*"
+    "@earendil-works/pi-coding-agent": "*",
+    "@earendil-works/pi-tui": "*"
   },
   "pi": {
     "extensions": [

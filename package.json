@@ -1,0 +1,35 @@
+{
+  "name": "pi-throttle",
+  "version": "0.1.0",
+  "description": "Throttle Pi provider calls with a configurable delay to reduce request bursts and avoid rate limits.",
+  "type": "module",
+  "license": "MIT",
+  "author": "israrwz",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/israrwz/pi-throttle.git"
+  },
+  "homepage": "https://github.com/israrwz/pi-throttle#readme",
+  "bugs": {
+    "url": "https://github.com/israrwz/pi-throttle/issues"
+  },
+  "keywords": [
+    "pi-package",
+    "pi-extension",
+    "rate-limit",
+    "throttle"
+  ],
+  "files": [
+    "extensions",
+    "README.md",
+    "LICENSE"
+  ],
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": "*"
+  },
+  "pi": {
+    "extensions": [
+      "./extensions/pi-throttle.ts"
+    ]
+  }
+}

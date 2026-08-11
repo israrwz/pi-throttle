@@ -18,6 +18,8 @@ Keep provider call starts at least five seconds apart:
 
 Elapsed time counts toward the interval. With `/throttle 10`, if a tool takes three seconds, the next call waits seven seconds. If ten seconds have already elapsed, it starts immediately.
 
+While throttled, Pi shows `Waiting...`; it returns to `Working...` when the provider call starts.
+
 Decimals are supported, such as `/throttle 1.5`. Disable throttling with:
 
 ```text

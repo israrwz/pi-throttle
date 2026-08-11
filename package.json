@@ -1,6 +1,6 @@
 {
   "name": "pi-throttle",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Enforce a configurable interval between Pi provider calls to reduce request bursts and avoid rate limits.",
   "type": "module",
   "license": "MIT",

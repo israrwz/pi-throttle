@@ -93,21 +93,33 @@ export default function piThrottle(pi: ExtensionAPI) {
   });
 
   pi.on("before_provider_request", async (_event, ctx) => {
-    while (!ctx.signal?.aborted) {
-      const version = configurationVersion;
-      const intervalMilliseconds = throttleSeconds * 1000;
-      const now = Date.now();
-      const elapsed = lastProviderCallAt === undefined ? Infinity : now - lastProviderCallAt;
-      const remaining = Math.max(0, intervalMilliseconds - elapsed);
+    let showingWaiting = false;
 
-      if (remaining > 0) await delay(remaining, ctx.signal);
-      if (ctx.signal?.aborted) return;
+    try {
+      while (!ctx.signal?.aborted) {
+        const version = configurationVersion;
+        const intervalMilliseconds = throttleSeconds * 1000;
+        const now = Date.now();
+        const elapsed = lastProviderCallAt === undefined ? Infinity : now - lastProviderCallAt;
+        const remaining = Math.max(0, intervalMilliseconds - elapsed);
 
-      // A /throttle command cancels pending delays. Recalculate using its new value.
-      if (version !== configurationVersion) continue;
+        if (remaining > 0) {
+          if (!showingWaiting) {
+            ctx.ui.setWorkingMessage("Waiting...");
+            showingWaiting = true;
+          }
+          await delay(remaining, ctx.signal);
+        }
+        if (ctx.signal?.aborted) return;
 
-      lastProviderCallAt = Date.now();
-      return;
+        // A /throttle command cancels pending delays. Recalculate using its new value.
+        if (version !== configurationVersion) continue;
+
+        lastProviderCallAt = Date.now();
+        return;
+      }
+    } finally {
+      if (showingWaiting) ctx.ui.setWorkingMessage();
     }
   });
 
